@@ -5,6 +5,7 @@
 
 extern void cmd_memtest(uint32_t start, uint32_t end);
 extern int srec_load(uint32_t *entry_out, int *has_entry);
+extern int boot_cpm68k(void);
 
 static int hex_nibble(char c)
 {
@@ -226,6 +227,10 @@ void monitor_run(void)
                     uart_puthex32(entry);
                     uart_puts("' to run)\r\n");
                 }
+                break;
+            case 'b':
+            case 'B':
+                boot_cpm68k();
                 break;
             case 'h':
             case 'H':
