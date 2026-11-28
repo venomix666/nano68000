@@ -69,8 +69,10 @@ sector_dpram_16b buffer(
 always @(*)
 begin
     case(reg_addr_i)
-        9'h000: data_o_reg = {address[15:8], address[7:0]};
-        9'h001: data_o_reg = {address[31:24], address[23:16]};
+        //9'h000: data_o_reg = {address[15:8], address[7:0]};
+        //9'h001: data_o_reg = {address[31:24], address[23:16]};
+        9'h000: data_o_reg = {address[31:24], address[23:16]};
+        9'h001: data_o_reg = {address[15:8], address[7:0]};
         9'h002: data_o_reg = {7'd0, rbusy, 8'd0};
         9'h004: data_o_reg = {4'd0, card_stat, 6'd0, card_type};
         default:
@@ -107,12 +109,16 @@ begin
     begin
         case(reg_addr_i)
             9'h000:  begin
-                if(!uds_i) address[15:8] <= data_i[15:8];
-                if(!lds_i) address[7:0] <= data_i[7:0];
-            end
-            9'h001:  begin
+                //if(!uds_i) address[15:8] <= data_i[15:8];
+                //if(!lds_i) address[7:0] <= data_i[7:0];
                 if(!uds_i) address[31:24] <= data_i[15:8];
                 if(!lds_i) address[23:16] <= data_i[7:0];
+            end
+            9'h001:  begin
+                //if(!uds_i) address[31:24] <= data_i[15:8];
+                //if(!lds_i) address[23:16] <= data_i[7:0];
+                if(!uds_i) address[15:8] <= data_i[15:8];
+                if(!lds_i) address[7:0] <= data_i[7:0];
             end
 
             9'h002:  
