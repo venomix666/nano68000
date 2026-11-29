@@ -11,8 +11,11 @@ module nano68000_top
     input           rst_i, //S1
     input           uart_rx_i,
     input           uart_b_rx_i,
+    input           clkusb_i,
     output          uart_tx_o,
     output          uart_b_tx_o,
+    inout           usb_dp,
+    inout           usb_dm,
     output          sdclk,
     inout           sdcmd,
     inout   [3:0]   sddat,
@@ -210,6 +213,7 @@ addr_decoder addr_decoder(
     .ram_cs_o(ram_cs),
     .uart_cs_o(uart_cs),
     .addr_decoder_cs_o(addr_decoder_cs),
+    .usb_cs_o(usb_cs),
     .sdram_cs_o(sdram_cs),
     .sd_cs_o(sd_cs),
     .dtack_n_o(addr_dec_dtack_n),
@@ -236,12 +240,31 @@ sd_interface sd_interface_inst(
     .sddat(sddat) 
 );
 
+// USB interface
+wire [7:0]  usb_data_o;
+wire        usb_cs;
+
+usb_interface usb_interface_inst(
+    .clk_i(clk_i),
+    .rst_n_i(rst_n),
+    .clkusb_i(clkusb_i),
+    .wr_n(cpu_rw),
+    .reg_addr_i(cpu_addr[9:1]),
+    .data_i(cpu_data_o),
+    .usb_cs(usb_cs),
+    .data_o(usb_data_o),
+    .kb_int_n_o(),
+    .usb_dp(usb_dp),
+    .usb_dm(usb_dm)
+);
+
 // CPU input data mux
 always @(*) begin
     if(rom_cs == 1'b1) cpu_data_i = rom_data_o;
     else if(ram_cs == 1'b1) cpu_data_i = ram_data_o;
     else if(sdram_cs == 1'b1) cpu_data_i = sdram_data_o;
     else if(uart_cs == 1'b1) cpu_data_i = {uart_data_o, 8'h00};
+    else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h0};
     else if(sd_cs == 1'b1) cpu_data_i = sd_data_o;
     else if(addr_decoder_cs == 1'b1) cpu_data_i = {addr_decoder_data_o, 8'h00};
     else cpu_data_i = cpu_data_o;
