@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "uart.h"
+#include "io.h"
 
 #define LINE_BUF_LEN 64
 
@@ -66,7 +66,7 @@ static void read_line(char *buf, int max_len)
     int idx = 0;
 
     for (;;) {
-        char c = uart_getc();
+        char c = io_getc();
 
         if (c == '\r' || c == '\n') {
             uart_puts("\r\n");

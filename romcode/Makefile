@@ -12,7 +12,7 @@ MAP     := $(TARGET).map
 LST     := $(TARGET).lst
 
 LDSCRIPT := rom.ld
-SRCS     := vectors.c boot.c uart.c bus_err.c memtest.c srec.c sdcard.c \
+SRCS     := vectors.c boot.c io.c bus_err.c memtest.c srec.c sdcard.c \
 			boot_cpm68k.c monitor.c 
 OBJS     := $(SRCS:.c=.o)
 

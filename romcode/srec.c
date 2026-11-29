@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "uart.h"
+#include "io.h"
 
 static int hex_nibble(char c)
 {
@@ -11,8 +11,8 @@ static int hex_nibble(char c)
 
 static int read_hex_byte(uint8_t *out, uint32_t *running_sum)
 {
-    int hi = hex_nibble(uart_getc());
-    int lo = hex_nibble(uart_getc());
+    int hi = hex_nibble(io_getc());
+    int lo = hex_nibble(io_getc());
     uint8_t val;
 
     if (hi < 0 || lo < 0) return -1;
@@ -32,7 +32,7 @@ int srec_load(uint32_t *entry_out, int *has_entry)
     uart_puts("Send S-records (S7/S8/S9 to finish)...\r\n");
 
     for (;;) {
-        char c = uart_getc();
+        char c = io_getc();
     char type;
         uint8_t count = 0;
         uint32_t sum = 0;
@@ -50,7 +50,7 @@ int srec_load(uint32_t *entry_out, int *has_entry)
             return -1;
         }
 
-        type = uart_getc();
+        type = io_getc();
         if (read_hex_byte(&count, &sum) < 0) {
             uart_puts("\r\nERR: bad count hex\r\n");
             return -2;

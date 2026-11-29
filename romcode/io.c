@@ -1,9 +1,12 @@
-#include "uart.h"
+#include "io.h"
 
 #define UART_TX_DATA (*(volatile uint8_t *)0x800000)
 #define UART_TX_READY (*(volatile uint8_t *)0x800002)
 #define UART_RX_DATA (*(volatile uint8_t *)0x800004)
 #define UART_RX_AVAIL (*(volatile uint8_t *)0x800006)
+
+#define KB_KEY_AVAIL (*(volatile uint8_t *)0x800020)
+#define KB_KEY_DATA (*(volatile uint8_t *)0x800022)
 
 void uart_putc(char c)
 {
@@ -23,11 +26,17 @@ uint8_t uart_avail(void)
     return UART_RX_AVAIL;
 }
 
-// Blocking uart getc
-uint8_t uart_getc(void)
+uint8_t kb_avail(void)
 {
-    while(!uart_avail());
-    return UART_RX_DATA;
+    return KB_KEY_AVAIL;
+}
+// Blocking getc
+uint8_t io_getc(void)
+{
+    while(1) {
+        if(uart_avail()) return UART_RX_DATA;
+        if(kb_avail()) return KB_KEY_DATA;
+    }
 }
 
 void uart_puthex_nibble(uint8_t nib)

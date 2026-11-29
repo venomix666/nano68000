@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "uart.h"
+#include "io.h"
 
 static int memtest_check_range(uint32_t start, uint32_t end, uint32_t *err_addr, uint8_t *exp_out, uint8_t *got_out)
 {
