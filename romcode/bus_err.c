@@ -35,27 +35,27 @@ void bus_error_c(const struct bus_error_frame *f)
     uint32_t pc         = ((uint32_t)f->pc_hi << 16)   | (uint32_t)f->pc_lo;
     uint16_t fc         = f->func_code;
 
-    uart_puts("\r\n*** BUS ERROR ***\r\n");
+    io_puts("\r\n*** BUS ERROR ***\r\n");
 
-    uart_puts("ADDR: 0x");
-    uart_puthex32(fault_addr);
-    uart_puts("  PC: 0x");
-    uart_puthex32(pc);
-    uart_puts("\r\n");
+    io_puts("ADDR: 0x");
+    io_puthex32(fault_addr);
+    io_puts("  PC: 0x");
+    io_puthex32(pc);
+    io_puts("\r\n");
 
-    uart_puts("SR:   0x");
-    uart_puthex16(f->sr);
-    uart_puts("  IR: 0x");
-    uart_puthex16(f->ir);
-    uart_puts("  FC: 0x");
-    uart_puthex16(fc);
-    uart_puts("\r\n");
+    io_puts("SR:   0x");
+    io_puthex16(f->sr);
+    io_puts("  IR: 0x");
+    io_puthex16(f->ir);
+    io_puts("  FC: 0x");
+    io_puthex16(fc);
+    io_puts("\r\n");
 
-    uart_puts("RW:   ");
-    uart_puts((fc & (1U << 4)) ? "READ" : "WRITE");
-    uart_puts("  TYPE: ");
-    uart_puts((fc & (1U << 3)) ? "DATA/OTHER" : "INSN");
-    uart_puts("  FC[2:0]: ");
-    uart_puthex_nibble((uint8_t)(fc & 0x07U));
-    uart_puts("\r\n");
+    io_puts("RW:   ");
+    io_puts((fc & (1U << 4)) ? "READ" : "WRITE");
+    io_puts("  TYPE: ");
+    io_puts((fc & (1U << 3)) ? "DATA/OTHER" : "INSN");
+    io_puts("  FC[2:0]: ");
+    io_puthex_nibble((uint8_t)(fc & 0x07U));
+    io_puts("\r\n");
 }

@@ -61,26 +61,26 @@ void cmd_memtest(uint32_t start, uint32_t end)
     int errs;
 
     if (end < start) {
-        uart_puts("ERR: end < start\r\n");
+        io_puts("ERR: end < start\r\n");
         return;
     }
 
-    uart_puts("Testing ");
-    uart_puthex32(start);
-    uart_puts("-");
-    uart_puthex32(end);
-    uart_puts("...\r\n");
+    io_puts("Testing ");
+    io_puthex32(start);
+    io_puts("-");
+    io_puthex32(end);
+    io_puts("...\r\n");
 
     errs = memtest_check_range(start, end, &err_addr, &exp, &got);
     if (errs == 0) {
-        uart_puts("PASS: 0 errors\r\n");
+        io_puts("PASS: 0 errors\r\n");
     } else {
-        uart_puts("FAIL at ");
-        uart_puthex32(err_addr);
-        uart_puts(" exp=");
-        uart_puthex8(exp);
-        uart_puts(" got=");
-        uart_puthex8(got);
-        uart_puts("\r\n");
+        io_puts("FAIL at ");
+        io_puthex32(err_addr);
+        io_puts(" exp=");
+        io_puthex8(exp);
+        io_puts(" got=");
+        io_puthex8(got);
+        io_puts("\r\n");
     }
 }

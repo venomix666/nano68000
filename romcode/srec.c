@@ -29,7 +29,7 @@ int srec_load(uint32_t *entry_out, int *has_entry)
     int records = 0;
     if (has_entry) *has_entry = 0;
 
-    uart_puts("Send S-records (S7/S8/S9 to finish)...\r\n");
+    io_puts("Send S-records (S7/S8/S9 to finish)...\r\n");
 
     for (;;) {
         char c = io_getc();
@@ -46,13 +46,13 @@ int srec_load(uint32_t *entry_out, int *has_entry)
         /* Skip stray CR/LF or whitespace between lines */
         if (c == '\r' || c == '\n' || c == ' ' || c == '\t') continue;
         if (c != 'S' && c != 's') {
-            uart_puts("\r\nERR: expected 'S'\r\n");
+            io_puts("\r\nERR: expected 'S'\r\n");
             return -1;
         }
 
         type = io_getc();
         if (read_hex_byte(&count, &sum) < 0) {
-            uart_puts("\r\nERR: bad count hex\r\n");
+            io_puts("\r\nERR: bad count hex\r\n");
             return -2;
         }
 
@@ -89,18 +89,18 @@ int srec_load(uint32_t *entry_out, int *has_entry)
                 is_end = 1;
                 break;
             default:
-                uart_puts("\r\nERR: unsupported S-record type\r\n");
+                io_puts("\r\nERR: unsupported S-record type\r\n");
                 return -3;
         }
 
         if (count < (uint8_t)(addr_len + 1)) {
-            uart_puts("\r\nERR: short record count\r\n");
+            io_puts("\r\nERR: short record count\r\n");
             return -4;
         }
 
         for (i = 0; i < addr_len; i++) {
             if (read_hex_byte(&byte_val, &sum) < 0) {
-                uart_puts("\r\nERR: bad address hex\r\n");
+                io_puts("\r\nERR: bad address hex\r\n");
                 return -5;
             }
             addr = (addr << 8) | byte_val;
@@ -109,7 +109,7 @@ int srec_load(uint32_t *entry_out, int *has_entry)
         data_len = (int)count - addr_len - 1;
         for (i = 0; i < data_len; i++) {
             if (read_hex_byte(&byte_val, &sum) < 0) {
-                uart_puts("\r\nERR: bad data hex\r\n");
+                io_puts("\r\nERR: bad data hex\r\n");
                 return -6;
             }
             if (is_data) {
@@ -120,14 +120,14 @@ int srec_load(uint32_t *entry_out, int *has_entry)
 
         /* Read checksum byte without adding it to running sum */
         if (read_hex_byte(&checksum, 0) < 0) {
-            uart_puts("\r\nERR: bad checksum hex\r\n");
+            io_puts("\r\nERR: bad checksum hex\r\n");
             return -7;
         }
 
         if (((~sum) & 0xFFu) != (uint32_t)checksum) {
-            uart_puts("\r\nERR: checksum mismatch at addr ");
-            uart_puthex32(addr);
-            uart_puts("\r\n");
+            io_puts("\r\nERR: checksum mismatch at addr ");
+            io_puthex32(addr);
+            io_puts("\r\n");
             return -8;
         }
 
@@ -136,11 +136,11 @@ int srec_load(uint32_t *entry_out, int *has_entry)
         if (is_end) {
             if (entry_out) *entry_out = addr;
             if (has_entry) *has_entry = 1;
-            uart_puts("OK: loaded ");
-            uart_puthex32((uint32_t)records);
-            uart_puts(" records, entry=");
-            uart_puthex32(addr);
-            uart_puts("\r\n");
+            io_puts("OK: loaded ");
+            io_puthex32((uint32_t)records);
+            io_puts(" records, entry=");
+            io_puthex32(addr);
+            io_puts("\r\n");
             return 0;
         }
     }

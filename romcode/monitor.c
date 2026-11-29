@@ -69,21 +69,21 @@ static void read_line(char *buf, int max_len)
         char c = io_getc();
 
         if (c == '\r' || c == '\n') {
-            uart_puts("\r\n");
+            io_puts("\r\n");
             buf[idx] = '\0';
             return;
         }
 
         if ((c == '\b' || c == 0x7f) && idx > 0) {
             idx--;
-            uart_puts("\b \b");
+            io_puts("\b \b");
             continue;
         }
 
         if (idx < (max_len - 1) && (uint8_t)c >= 0x20U && (uint8_t)c < 0x7fU) {
             buf[idx] = c;
             idx++;
-            uart_putc(c);
+            io_putc(c);
         }
     }
 }
@@ -94,7 +94,7 @@ static void cmd_dump(const char *args)
     uint32_t len = 64;
 
     if (!parse_hex_u32(&args, &addr)) {
-        uart_puts("Usage: d <addr> [len]\r\n");
+        io_puts("Usage: d <addr> [len]\r\n");
         return;
     }
 
@@ -108,26 +108,26 @@ static void cmd_dump(const char *args)
     const volatile uint8_t *p = (const volatile uint8_t *)(uintptr_t)addr;
 
     for (uint32_t off = 0; off < len; off += 16U) {
-        uart_puthex32(addr + off);
-        uart_puts(": ");
+        io_puthex32(addr + off);
+        io_puts(": ");
 
         for (uint32_t i = 0; i < 16U; i++) {
             if (off + i < len) {
                 uint8_t b = p[off + i];
-                uart_puthex_nibble((uint8_t)(b >> 4));
-                uart_puthex_nibble((uint8_t)(b & 0x0fU));
-                uart_putc(' ');
+                io_puthex_nibble((uint8_t)(b >> 4));
+                io_puthex_nibble((uint8_t)(b & 0x0fU));
+                io_putc(' ');
             } else {
-                uart_puts("   ");
+                io_puts("   ");
             }
         }
 
-        uart_puts(" |");
+        io_puts(" |");
         for (uint32_t i = 0; i < 16U && (off + i) < len; i++) {
             char ch = (char)p[off + i];
-            uart_putc(((uint8_t)ch >= 0x20U && (uint8_t)ch < 0x7fU) ? ch : '.');
+            io_putc(((uint8_t)ch >= 0x20U && (uint8_t)ch < 0x7fU) ? ch : '.');
         }
-        uart_puts("|\r\n");
+        io_puts("|\r\n");
     }
 }
 
@@ -137,12 +137,12 @@ static void cmd_write(const char *args)
     uint32_t val = 0;
 
     if (!parse_hex_u32(&args, &addr) || !parse_hex_u32(&args, &val)) {
-        uart_puts("Usage: w <addr> <val>\r\n");
+        io_puts("Usage: w <addr> <val>\r\n");
         return;
     }
 
     *(volatile uint8_t *)(uintptr_t)addr = (uint8_t)(val & 0xffU);
-    uart_puts("OK\r\n");
+    io_puts("OK\r\n");
 }
 
 static void cmd_go(const char *args)
@@ -150,18 +150,18 @@ static void cmd_go(const char *args)
     uint32_t addr = 0;
 
     if (!parse_hex_u32(&args, &addr)) {
-        uart_puts("Usage: g <addr>\r\n");
+        io_puts("Usage: g <addr>\r\n");
         return;
     }
 
     if ((addr & 1U) != 0U) {
-        uart_puts("Error: odd jump address\r\n");
+        io_puts("Error: odd jump address\r\n");
         return;
     }
 
-    uart_puts("Jumping to 0x");
-    uart_puthex32(addr);
-    uart_puts("\r\n");
+    io_puts("Jumping to 0x");
+    io_puthex32(addr);
+    io_puts("\r\n");
 
     typedef void (*entry_fn)(void);
     entry_fn fn = (entry_fn)(uintptr_t)addr;
@@ -172,10 +172,10 @@ void monitor_run(void)
 {
     char line[LINE_BUF_LEN];
 
-    uart_puts("\r\nnano68000 Monitor Ready\r\n");
+    io_puts("\r\nnano68000 Monitor Ready\r\n");
 
     for (;;) {
-        uart_puts("mon> ");
+        io_puts("mon> ");
         read_line(line, LINE_BUF_LEN);
         
         const char *p = skip_spaces(line);
@@ -185,7 +185,7 @@ void monitor_run(void)
 
         char cmd = *p++;
         if (*p != '\0' && *p != ' ' && *p != '\t') {
-            uart_puts("Unknown command (type 'h' for help)\r\n");
+            io_puts("Unknown command (type 'h' for help)\r\n");
             continue;
         }
         switch (cmd) {
@@ -205,12 +205,12 @@ void monitor_run(void)
             case 'T':
                 uint32_t start, end;
                 if(!parse_hex_u32(&p, &start)) {
-                    uart_puts("Illegal start address\r\n");
+                    io_puts("Illegal start address\r\n");
                     break;
                 }
 
                 if(!parse_hex_u32(&p, &end)) {
-                    uart_puts("Illegal end address\r\n");
+                    io_puts("Illegal end address\r\n");
                     break;
                 }
                 cmd_memtest(start, end);
@@ -221,11 +221,11 @@ void monitor_run(void)
                 int has_entry = 0;
                 int rc = srec_load(&entry, &has_entry);
                 if(rc == 0 && has_entry) {
-                    uart_puts("Entry point: ");
-                    uart_puthex32(entry);
-                    uart_puts(" (use 'g ");
-                    uart_puthex32(entry);
-                    uart_puts("' to run)\r\n");
+                    io_puts("Entry point: ");
+                    io_puthex32(entry);
+                    io_puts(" (use 'g ");
+                    io_puthex32(entry);
+                    io_puts("' to run)\r\n");
                 }
                 break;
             case 'b':
@@ -235,17 +235,17 @@ void monitor_run(void)
             case 'h':
             case 'H':
             case '?':
-                uart_puts("Commands:\r\n");
-                uart_puts("  d <addr> [len]  - hex/ASCII memory dump\r\n");
-                uart_puts("  w <addr> <val>  - write byte to address\r\n");
-                uart_puts("  g <addr>        - call code at even address\r\n");
-                uart_puts("  t <addr> <addr> - test memory between addrs\r\n");
-                uart_puts("  s               - load S-record\r\n");
-                uart_puts("  b               - boot CP/M-68K\r\n");
-                uart_puts("  h               - help\r\n");
+                io_puts("Commands:\r\n");
+                io_puts("  d <addr> [len]  - hex/ASCII memory dump\r\n");
+                io_puts("  w <addr> <val>  - write byte to address\r\n");
+                io_puts("  g <addr>        - call code at even address\r\n");
+                io_puts("  t <addr> <addr> - test memory between addrs\r\n");
+                io_puts("  s               - load S-record\r\n");
+                io_puts("  b               - boot CP/M-68K\r\n");
+                io_puts("  h               - help\r\n");
                 break;
             default:
-                uart_puts("Unknown command (type 'h' for help)\r\n");
+                io_puts("Unknown command (type 'h' for help)\r\n");
                 break;
         }
     }
