@@ -8,7 +8,6 @@ module addr_decoder (
     input           lds_n_i,
     input   [7:0]   data_i,
     output          rom_cs_o,
-    output          ram_cs_o,
     output          uart_cs_o,
     output          addr_decoder_cs_o,
     output          usb_cs_o,
@@ -29,9 +28,6 @@ module addr_decoder (
     //                Always at   $ffe000 - $ffffff
     assign rom_cs_o = bus_active & ((rom_overlay & (addr_i[23:12] == 12'h000)) | (addr_i[23:13] ==  11'h7ff));
 
-    // 64 KB RAM: $fe0000 - $feffff
-    assign ram_cs_o = bus_active & (addr_i[23:16] == 8'hfe);
-
     // 8 MB SDRAM: $000000 - $7fffff - first 8k overlayed by ROM
     assign sdram_cs_o = bus_active & (addr_i[23] == 1'b0) & !(rom_overlay & (addr_i[23:12] == 12'h000));
 
@@ -47,7 +43,7 @@ module addr_decoder (
     // SD card $810000 - $8103FF
     assign sd_cs_o = bus_active & (addr_i[23:10] == 14'h2040);
 
-    wire valid_addr = rom_cs_o | ram_cs_o | uart_cs_o | addr_decoder_cs | sdram_cs_o | sd_cs_o | usb_cs_o;
+    wire valid_addr = rom_cs_o | uart_cs_o | addr_decoder_cs | sdram_cs_o | sd_cs_o | usb_cs_o;
 
     reg dtack_n_r;
     reg berr_n_r;

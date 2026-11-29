@@ -145,23 +145,6 @@ sdram_68k_interface sdram_68ks_interface_inst(
 );
         
 
-// RAM, block RAM for now
-wire            ram_cs;
-wire    [15:0]  ram_data_o;
-
-//assign ram_cs = cpu_addr[16]; // Just decode 64k-128k as RAM for now
-
-instram main_ram(
-    .clk(clk_i),
-    .addr(cpu_addr[15:1]),
-    .rwn(cpu_rw),
-    .cs(ram_cs),
-    .lds_i(cpu_lds_n),
-    .uds_i(cpu_uds_n),
-    .data_i(cpu_data_o),
-    .data_o(ram_data_o)
-);
-
 // ROM
 wire            rom_cs;
 wire    [15:0]  rom_data_o;
@@ -210,7 +193,6 @@ addr_decoder addr_decoder(
     .lds_n_i(cpu_lds_n),
     .data_i(cpu_data_o[15:8]),
     .rom_cs_o(rom_cs),
-    .ram_cs_o(ram_cs),
     .uart_cs_o(uart_cs),
     .addr_decoder_cs_o(addr_decoder_cs),
     .usb_cs_o(usb_cs),
@@ -261,7 +243,6 @@ usb_interface usb_interface_inst(
 // CPU input data mux
 always @(*) begin
     if(rom_cs == 1'b1) cpu_data_i = rom_data_o;
-    else if(ram_cs == 1'b1) cpu_data_i = ram_data_o;
     else if(sdram_cs == 1'b1) cpu_data_i = sdram_data_o;
     else if(uart_cs == 1'b1) cpu_data_i = {uart_data_o, 8'h00};
     else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h00};
