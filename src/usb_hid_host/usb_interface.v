@@ -21,7 +21,7 @@ module usb_interface(
     input               clkusb_i,
 	input               rst_n_i,
     input               wr_n,
-	input   [7:0]       reg_addr_i,
+	input   [3:0]       reg_addr_i,
     input   [7:0]       data_i,
     input               usb_cs,
     output  [7:0]       data_o,
@@ -77,18 +77,18 @@ assign kb_int_n_o = ~new_key;
 always @(*)
 begin
     case(reg_addr_i)
-        8'h00: data_o_reg = {7'd0, new_key};
-        8'h01: data_o_reg = keyascii;
-        8'h02: data_o_reg = key_modifiers;
-        8'h03: data_o_reg = mouse_btn_reg;
-        8'h04: data_o_reg = mouse_dx_reg;
-        8'h05: data_o_reg = mouse_dy_reg;
-        8'h06: data_o_reg = game_dir_reg;
-        8'h07: data_o_reg = game_btn_reg;
-        8'h08: data_o_reg = {7'd0, report_reg};
-        8'h09: data_o_reg = {6'd0, typ};
-        8'h0a: data_o_reg = {7'd0, conerr};
-        8'h0b: data_o_reg = {6'd0, arrow_key_conf};
+        4'h0: data_o_reg = {7'd0, new_key};
+        4'h1: data_o_reg = keyascii;
+        4'h2: data_o_reg = key_modifiers;
+        4'h3: data_o_reg = mouse_btn_reg;
+        4'h4: data_o_reg = mouse_dx_reg;
+        4'h5: data_o_reg = mouse_dy_reg;
+        4'h6: data_o_reg = game_dir_reg;
+        4'h7: data_o_reg = game_btn_reg;
+        4'h8: data_o_reg = {7'd0, report_reg};
+        4'h9: data_o_reg = {6'd0, typ};
+        4'ha: data_o_reg = {7'd0, conerr};
+        4'hb: data_o_reg = {6'd0, arrow_key_conf};
         default:
         begin
             data_o_reg = 8'd0;
@@ -133,7 +133,7 @@ begin
         
 
     end
-    else if((!wr_n) && (usb_cs) && (reg_addr_i==8'h0b))
+    else if((!wr_n) && (usb_cs) && (reg_addr_i==4'hb))
     begin
         arrow_key_conf <= data_i[1:0];
     end
@@ -258,10 +258,10 @@ begin
     else
     begin
         if(report == 1'b1) report_reg <= 1'b1;
-        else if((usb_cs == 1'b1) && (reg_addr_i == 8'h08)) report_reg <= 1'b0;
+        else if((usb_cs == 1'b1) && (reg_addr_i == 4'h8)) report_reg <= 1'b0;
         
         if(new_key_set_reclocked_delay == 1'b1) new_key_next <= 1'b1;
-        else if((usb_cs == 1'b1) && ((reg_addr_i == 8'h01) || (reg_addr_i == 8'h75))) new_key_next <= 1'b0; 
+        else if((usb_cs == 1'b1) && (reg_addr_i == 4'h1)) new_key_next <= 1'b0; 
         new_key <= new_key_next;
     end
 end

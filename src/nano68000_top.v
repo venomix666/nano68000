@@ -249,8 +249,8 @@ usb_interface usb_interface_inst(
     .rst_n_i(rst_n),
     .clkusb_i(clkusb_i),
     .wr_n(cpu_rw),
-    .reg_addr_i(cpu_addr[9:1]),
-    .data_i(cpu_data_o),
+    .reg_addr_i(cpu_addr[4:1]),
+    .data_i(cpu_data_o[15:8]),
     .usb_cs(usb_cs),
     .data_o(usb_data_o),
     .kb_int_n_o(),
@@ -264,7 +264,7 @@ always @(*) begin
     else if(ram_cs == 1'b1) cpu_data_i = ram_data_o;
     else if(sdram_cs == 1'b1) cpu_data_i = sdram_data_o;
     else if(uart_cs == 1'b1) cpu_data_i = {uart_data_o, 8'h00};
-    else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h0};
+    else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h00};
     else if(sd_cs == 1'b1) cpu_data_i = sd_data_o;
     else if(addr_decoder_cs == 1'b1) cpu_data_i = {addr_decoder_data_o, 8'h00};
     else cpu_data_i = cpu_data_o;
