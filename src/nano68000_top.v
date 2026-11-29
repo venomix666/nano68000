@@ -19,6 +19,10 @@ module nano68000_top
     output          sdclk,
     inout           sdcmd,
     inout   [3:0]   sddat,
+    output            tmds_clk_p    ,
+    output            tmds_clk_n    ,
+    output     [2:0]  tmds_data_p   ,//{r,g,b}
+    output     [2:0]  tmds_data_n   ,
     output O_sdram_clk,                                                        
     output O_sdram_cke,                                                        
     output O_sdram_cs_n,            // chip select                             
@@ -177,31 +181,6 @@ uart uart_inst(
         .uart_b_tx(uart_b_tx_o)
 );
 
-// Address decoder
-
-wire        addr_decoder_cs;
-wire [7:0]  addr_decoder_data_o;
-wire        addr_dec_dtack_n;
-
-addr_decoder addr_decoder(
-    .clk_i(clk_i),
-    .rst_i(rst_i),
-    .addr_i(cpu_addr),
-    .as_n_i(cpu_as_n),
-    .rw_n(cpu_rw),                                  
-    .uds_n_i(cpu_uds_n),
-    .lds_n_i(cpu_lds_n),
-    .data_i(cpu_data_o[15:8]),
-    .rom_cs_o(rom_cs),
-    .uart_cs_o(uart_cs),
-    .addr_decoder_cs_o(addr_decoder_cs),
-    .usb_cs_o(usb_cs),
-    .sdram_cs_o(sdram_cs),
-    .sd_cs_o(sd_cs),
-    .dtack_n_o(addr_dec_dtack_n),
-    .berr_n_o(cpu_berr_n),
-    .data_o(addr_decoder_data_o)
-);
 
 // SD card
 wire            sd_cs;
@@ -240,6 +219,53 @@ usb_interface usb_interface_inst(
     .usb_dm(usb_dm)
 );
 
+// Video interface
+wire [7:0]  video_data_o;
+wire        video_cs;
+
+video video_inst(
+    .clk_i(clk_i),
+    .clk_vid_i(clk_i),
+    .rst_n_i(rst_n),
+    .R_W_n(cpu_rw),
+    .reg_addr_i(cpu_addr[16:1]),
+    .reg_addr_r_i(cpu_addr[16:1]),
+    .data_i(cpu_data_o[15:8]),
+    .video_cs(video_cs),
+    .data_o(video_data_o),
+    .tmds_clk_p_o(tmds_clk_p),
+    .tmds_clk_n_o(tmds_clk_n),
+    .tmds_data_p_o(tmds_data_p),
+    .tmds_data_n_o(tmds_data_n)
+);
+
+// Address decoder
+wire        addr_decoder_cs;
+wire [7:0]  addr_decoder_data_o;
+wire        addr_dec_dtack_n;
+
+addr_decoder addr_decoder(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .addr_i(cpu_addr),
+    .as_n_i(cpu_as_n),
+    .rw_n(cpu_rw),                                  
+    .uds_n_i(cpu_uds_n),
+    .lds_n_i(cpu_lds_n),
+    .data_i(cpu_data_o[15:8]),
+    .rom_cs_o(rom_cs),
+    .uart_cs_o(uart_cs),
+    .addr_decoder_cs_o(addr_decoder_cs),
+    .usb_cs_o(usb_cs),
+    .sdram_cs_o(sdram_cs),
+    .sd_cs_o(sd_cs),
+    .video_cs_o(video_cs),
+    .dtack_n_o(addr_dec_dtack_n),
+    .berr_n_o(cpu_berr_n),
+    .data_o(addr_decoder_data_o)
+);
+
+
 // CPU input data mux
 always @(*) begin
     if(rom_cs == 1'b1) cpu_data_i = rom_data_o;
@@ -247,6 +273,7 @@ always @(*) begin
     else if(uart_cs == 1'b1) cpu_data_i = {uart_data_o, 8'h00};
     else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h00};
     else if(sd_cs == 1'b1) cpu_data_i = sd_data_o;
+    else if(video_cs == 1'b1) cpu_data_i = {video_data_o, 8'h00};
     else if(addr_decoder_cs == 1'b1) cpu_data_i = {addr_decoder_data_o, 8'h00};
     else cpu_data_i = cpu_data_o;
 end

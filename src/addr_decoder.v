@@ -13,6 +13,7 @@ module addr_decoder (
     output          usb_cs_o,
     output          sdram_cs_o,
     output          sd_cs_o,
+    output          video_cs_o,
     output          dtack_n_o,
     output          berr_n_o,
     output  [7:0]   data_o
@@ -43,7 +44,10 @@ module addr_decoder (
     // SD card $810000 - $8103FF
     assign sd_cs_o = bus_active & (addr_i[23:10] == 14'h2040);
 
-    wire valid_addr = rom_cs_o | uart_cs_o | addr_decoder_cs | sdram_cs_o | sd_cs_o | usb_cs_o;
+    // Video interface $900000 - $91FFFF
+    assign video_cs_o = bus_active & (addr_i[23:17] == 7'b1001000);
+
+    wire valid_addr = rom_cs_o | uart_cs_o | addr_decoder_cs | sdram_cs_o | sd_cs_o | usb_cs_o | video_cs_o;
 
     reg dtack_n_r;
     reg berr_n_r;
