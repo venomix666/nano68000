@@ -58,13 +58,30 @@ biosbase:
 
 wboot:  jmp     _ccp
 
-constat: move.b $800006,d0            * Console Status
+constat: 
+        move.b  $800006,d0      * Check UART
+        tst.b   d0
+        beq.s   .check_kb
+.k_avail:
+        move.b #$ff,d0
+        rts
+.check_kb:
+        move.b  $800020,d0      * Check keyboard       
+        tst.b   d0
+        bne.s   .k_avail
         rts
 
 conin:  bsr     constat         * See if key pressed
         tst     d0
-        beq     conin           * Wait until key pressed
-        move.b  $800004,d0             * Console Read
+        beq.s   conin           * Wait until key pressed
+        move.b  $800006,d0      * Check UART
+        tst.b   d0
+        beq.s   .read_kb
+        move.b  $800004,d0      * Read UART
+        bra.s   .check_bs
+.read_kb:
+        move.b  $800022,d0      * Read keyboard
+.check_bs 
         cmpi.b  #$7f,d0         * Change del to bs if needed
         bne.s   .done
         moveq   #$08,d0
