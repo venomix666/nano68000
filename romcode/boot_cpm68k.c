@@ -1,7 +1,6 @@
 #include <stdint.h>
 
 extern int sd_read_block(uint32_t block); /* Returns 0 on success, non-zero on error */
-//extern void mon_printf(const char *fmt, ...); /* Or your existing monitor print function */
 
 #define CPM_SD_START_BLOCK   0x00200000u
 #define SD_BUF_BASE          0x00810200u
@@ -37,14 +36,14 @@ static void copy_sd_sector_to_ram(uint8_t *dst)
         dst += 2;
     }
 }
-/*
+
 static void jump_to_entry(uint32_t entry_addr)
 {
     typedef void (*entry_fn_t)(void);
     entry_fn_t entry = (entry_fn_t)entry_addr;
     entry();
 }
-*/
+
 int boot_cpm68k(void)
 {
     uint8_t sector_buf[512];
@@ -58,13 +57,11 @@ int boot_cpm68k(void)
     uint32_t i;
 
     if (sd_read_block(cur_block++) != 0) {
-        //imon_printf("CPM boot: failed reading header block\r\n");
         return -1;
     }
     copy_sd_sector_to_ram(sector_buf);
 
     if (rd16_be(&sector_buf[0]) != CPM_HDR_MAGIC) {
-        //mon_printf("CPM boot: bad magic 0x%04x\r\n", rd16_be(&sector_buf[0]));
         return -2;
     }
 
@@ -93,8 +90,6 @@ int boot_cpm68k(void)
         uint32_t take = (rem < 512u) ? rem : 512u;
 
         if (sd_read_block(cur_block++) != 0) {
-            /*mon_printf("CPM boot: SD read error at block 0x%08lx\r\n",
-                       (unsigned long)(cur_block - 1u));*/
             return -3;
         }
         copy_sd_sector_to_ram(sector_buf);
@@ -110,13 +105,6 @@ int boot_cpm68k(void)
         *ram_ptr++ = 0u;
     }
 
-    /*mon_printf("CPM boot: text=0x%lx data=0x%lx bss=0x%lx -> 0x%08lx\r\n",
-               (unsigned long)text_len,
-               (unsigned long)data_len,
-               (unsigned long)bss_len,
-               (unsigned long)CPM_LOAD_BASE);
-    */
-    //Skip boot for now, just read image
-    //jump_to_entry(CPM_LOAD_BASE);
+    jump_to_entry(CPM_LOAD_BASE);
     return 0;
 }

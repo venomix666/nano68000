@@ -241,6 +241,7 @@ void monitor_run(void)
                 uart_puts("  g <addr>        - call code at even address\r\n");
                 uart_puts("  t <addr> <addr> - test memory between addrs\r\n");
                 uart_puts("  s               - load S-record\r\n");
+                uart_puts("  b               - boot CP/M-68K\r\n");
                 uart_puts("  h               - help\r\n");
                 break;
             default:
