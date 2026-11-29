@@ -92,9 +92,14 @@ conin:  bsr     constat         * See if key pressed
 
 conout: 
         move.b  $800002,d0
-        tst     d0
+        tst.b   d0
         beq.s   conout
         move.b  d1,$800000
+.vidwait
+        move.b  $90000e,d0
+        tst.b   d0
+        bne.s   .vidwait
+        move.b  d1,$90000c 
         rts
 
 lstout: rts
