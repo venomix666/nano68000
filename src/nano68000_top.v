@@ -220,7 +220,7 @@ usb_interface usb_interface_inst(
 );
 
 // Video interface
-wire [7:0]  video_data_o;
+wire [15:0]  video_data_o;
 wire        video_cs;
 
 video video_inst(
@@ -230,7 +230,9 @@ video video_inst(
     .R_W_n(cpu_rw),
     .reg_addr_i(cpu_addr[16:1]),
     .reg_addr_r_i(cpu_addr[16:1]),
-    .data_i(cpu_data_o[15:8]),
+    .lds_n(cpu_lds_n),
+    .uds_n(cpu_uds_n),
+    .data_i(cpu_data_o),
     .video_cs(video_cs),
     .data_o(video_data_o),
     .tmds_clk_p_o(tmds_clk_p),
@@ -273,7 +275,7 @@ always @(*) begin
     else if(uart_cs == 1'b1) cpu_data_i = {uart_data_o, 8'h00};
     else if(usb_cs == 1'b1) cpu_data_i = {usb_data_o, 8'h00};
     else if(sd_cs == 1'b1) cpu_data_i = sd_data_o;
-    else if(video_cs == 1'b1) cpu_data_i = {video_data_o, 8'h00};
+    else if(video_cs == 1'b1) cpu_data_i = video_data_o;
     else if(addr_decoder_cs == 1'b1) cpu_data_i = {addr_decoder_data_o, 8'h00};
     else cpu_data_i = cpu_data_o;
 end

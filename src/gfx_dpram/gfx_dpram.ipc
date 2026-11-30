@@ -1,7 +1,7 @@
 [General]
+file=gfx_dpram
 ipc_version=4
-file=charbuf_dpram_large
-module=charbuf_dpram_large
+module=gfx_dpram
 target_device=gw2ar18c-000
 type=ram_dpb
 version=1.0
@@ -9,8 +9,8 @@ version=1.0
 [Config]
 Area=true
 BYTE_SIZE=0
-DEPTH_A=9600
-DEPTH_B=9600
+DEPTH_A=16384
+DEPTH_B=16384
 LANG=0
 READ_A=0
 READ_B=0

@@ -74,9 +74,11 @@ module video(
     input               R_W_n,
 	input   [15:0]      reg_addr_i,
     input   [15:0]      reg_addr_r_i,
-    input   [7:0]       data_i,
+    input               uds_n,
+    input               lds_n,
+    input   [15:0]       data_i,
     input               video_cs,
-    output  [7:0]       data_o,
+    output  [15:0]       data_o,
     output              tmds_clk_p_o,
     output              tmds_clk_n_o,
     output [2:0]        tmds_data_p_o,
@@ -98,26 +100,26 @@ localparam      I_vs_pol        = 1'd0;
 
 integer vt52_r[0:15] =
 {
-    16'h00, 16'h00, 16'hAA, 16'hAA,
-    16'h00, 16'h00, 16'hAA, 16'hAA,
-    16'h55, 16'h55, 16'hFF, 16'hFF,
-    16'h55, 16'h55, 16'hFF, 16'hFF
+    8'h00, 8'h00, 8'hAA, 8'hAA,
+    8'h00, 8'h00, 8'hAA, 8'hAA,
+    8'h55, 8'h55, 8'hFF, 8'hFF,
+    8'h55, 8'h55, 8'hFF, 8'hFF
 };
    
 integer vt52_g[0:15] =
 {
-    16'h00, 16'h00, 16'h00, 16'h00,
-    16'hAA, 16'hAA, 16'hAA, 16'hAA,
-    16'h55, 16'h55, 16'h55, 16'h55,
-    16'hFF, 16'hFF, 16'hFF, 16'hFF
+    8'h00, 8'h00, 8'h00, 8'h00,
+    8'hAA, 8'hAA, 8'hAA, 8'hAA,
+    8'h55, 8'h55, 8'h55, 8'h55,
+    8'hFF, 8'hFF, 8'hFF, 8'hFF
 };
 
 integer vt52_b[0:15] =
 {
-    16'h00, 16'hAA, 16'h00, 16'hAA,
-    16'h00, 16'hAA, 16'h00, 16'hAA,
-    16'h55, 16'hFF, 16'h55, 16'hFF,
-    16'h55, 16'hFF, 16'h55, 16'hFF
+    8'h00, 8'hAA, 8'h00, 8'hAA,
+    8'h00, 8'hAA, 8'h00, 8'hAA,
+    8'h55, 8'hFF, 8'h55, 8'hFF,
+    8'h55, 8'hFF, 8'h55, 8'hFF
 }; 
 
 localparam  [3:0]   IDLE = 4'd0,
@@ -232,9 +234,9 @@ begin
 end
 
 // CPU interface
-reg     [7:0]   data_o_reg;
-reg     [7:0]   data_i_delay;
-reg     [7:0]   data_i_d_delay;
+reg     [15:0]   data_o_reg;
+reg     [15:0]   data_i_delay;
+reg     [15:0]   data_i_d_delay;
 reg     [4:0]   line;
 reg     [6:0]   cursor_x        [3:0];
 reg     [6:0]   cursor_x_pre    [3:0];
@@ -286,36 +288,37 @@ always @(posedge clk_i) data_i_d_delay <= data_i_delay;
 always @(*)
 begin
     if(!reg_addr_i[15] && reg_addr_i == 8'h00) data_o_reg <= {3'd0, line};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h01) data_o_reg <= {1'd0, cursor_x[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h02) data_o_reg <= {3'd0, cursor_y[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h03) data_o_reg <= {7'd0, cursor_visible[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h07) data_o_reg <= {7'd0, tty_busy_reg};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h0d) data_o_reg <= {7'd0, tty_enabled};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h0e) data_o_reg <= {7'd0, scroll_enabled};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h10) data_o_reg <= fg_r;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h11) data_o_reg <= fg_g;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h12) data_o_reg <= fg_b;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h13) data_o_reg <= bg_r;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h14) data_o_reg <= bg_g;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h15) data_o_reg <= bg_b;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h16) data_o_reg <= {4'd0, ink[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h17) data_o_reg <= {4'd0, paper[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h18) data_o_reg <= {7'd0, inverse[active_buffer]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h20) data_o_reg <= {5'd0, video_mode};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h21) data_o_reg <= wpixel_y;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h22) data_o_reg <= wpixel_x[7:0];
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h01) data_o_reg <= {1'd0, cursor_x[active_buffer], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h02) data_o_reg <= {3'd0, cursor_y[active_buffer], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h03) data_o_reg <= {7'd0, cursor_visible[active_buffer],8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h07) data_o_reg <= {7'd0, tty_busy_reg,8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h0d) data_o_reg <= {7'd0, tty_enabled,8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h0e) data_o_reg <= {7'd0, scroll_enabled,8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h10) data_o_reg <= {fg_r, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h11) data_o_reg <= {fg_g, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h12) data_o_reg <= {fg_b, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h13) data_o_reg <= {bg_r, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h14) data_o_reg <= {bg_g, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h15) data_o_reg <= {bg_b, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h16) data_o_reg <= {4'd0, ink[active_buffer], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h17) data_o_reg <= {4'd0, paper[active_buffer], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h18) data_o_reg <= {7'd0, inverse[active_buffer], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h20) data_o_reg <= {5'd0, video_mode, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h21) data_o_reg <= {wpixel_y, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h22) data_o_reg <= {wpixel_x[7:0], 8'd0};
     else if(!reg_addr_i[15] && reg_addr_i == 8'h23) data_o_reg <= {7'd0, wpixel_x[8]};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h24) data_o_reg <= vmem_out;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h25) data_o_reg <= {7'd0, vpage};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h26) data_o_reg <= pal_color;
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h27) data_o_reg <= palmem_out[7:0];
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h28) data_o_reg <= palmem_out[15:8];
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h29) data_o_reg <= palmem_out[23:16];
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h2a) data_o_reg <= {7'd0, vblank};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h30) data_o_reg <= {6'd0, active_buffer};
-    else if(!reg_addr_i[15] && reg_addr_i == 8'h31) data_o_reg <= {6'd0, visible_buffer};
-    else if(!reg_addr_i[15] && reg_addr_i[7] && (reg_addr_i[6:0] < 80)) data_o_reg <= charbuf_data_o;
-    else data_o_reg <= 8'd0;
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h24) data_o_reg <= {vmem_out, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h25) data_o_reg <= {7'd0, vpage, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h26) data_o_reg <= {pal_color, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h27) data_o_reg <= {palmem_out[7:0], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h28) data_o_reg <= {palmem_out[15:8], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h29) data_o_reg <= {palmem_out[23:16], 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h2a) data_o_reg <= {7'd0, vblank, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h30) data_o_reg <= {6'd0, active_buffer, 8'd0};
+    else if(!reg_addr_i[15] && reg_addr_i == 8'h31) data_o_reg <= {6'd0, visible_buffer, 8'd0};
+    else if(reg_addr_i[15] && !reg_addr_i[14]) data_o_reg <= gmem_low_dout;
+    else if(reg_addr_i[15] && reg_addr_i[14]) data_o_reg <= gmem_high_dout;
+    else data_o_reg <= 16'd0;
 end
 
 always @(posedge clk_i or negedge rst_n_i)
@@ -394,23 +397,23 @@ begin
     end
     else if(!R_W_n && video_cs && !video_cs_prev)
     begin
-        if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h00) line <= data_i_delay[4:0];
+        if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h00) line <= data_i_delay[12:8];
         else if(reg_addr_i==8'h01) 
         begin
-            cursor_x_pre[active_buffer] <= data_i_delay[6:0];
+            cursor_x_pre[active_buffer] <= data_i_delay[14:8];
             cursor_x_strobe <= 1'd1;
         end
         else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h02) 
         begin
-            cursor_y_pre[active_buffer] <= data_i_delay[4:0];
+            cursor_y_pre[active_buffer] <= data_i_delay[12:8];
             cursor_y_strobe <= 1'd1;
         end
-        else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h03) cursor_visible[active_buffer] <= data_i_delay[0];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h03) cursor_visible[active_buffer] <= data_i_delay[8];
         else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h04) scroll_up <= 1'd1;
         else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h05) scroll_down <= 1'd1;
         else if(!reg_addr_i[15] && reg_addr_i[7:0] == 8'h06)
         begin
-            tty_wdata_pre <= data_i_delay;
+            tty_wdata_pre <= data_i_delay[15:8];
             tty_write_strobe <= 1'd1;
         end
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h08) clear_to_eol_strobe <= 1'd1;
@@ -418,43 +421,43 @@ begin
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0a) clear_to_eos_strobe <= 1'd1;
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0b) delete_line_strobe <= 1'd1;
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0c) insert_line_strobe <= 1'd1;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0d) tty_enabled <= data_i_delay[0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0e) scroll_enabled <= data_i_delay[0];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0d) tty_enabled <= data_i_delay[8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h0e) scroll_enabled <= data_i_delay[8];
         
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h10) fg_r <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h11) fg_g <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h12) fg_b <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h13) bg_r <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h14) bg_g <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h15) bg_b <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h16) ink[active_buffer] <= data_i_delay[3:0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h17) paper[active_buffer] <= data_i_delay[3:0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h18) inverse[active_buffer] <= data_i_delay[0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h20) video_mode <= data_i_delay[2:0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h21) wpixel_y <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h22) wpixel_x[7:0] <= data_i_delay;
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h23) wpixel_x[8] <= data_i_delay[0];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h10) fg_r <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h11) fg_g <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h12) fg_b <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h13) bg_r <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h14) bg_g <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h15) bg_b <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h16) ink[active_buffer] <= data_i_delay[11:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h17) paper[active_buffer] <= data_i_delay[11:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h18) inverse[active_buffer] <= data_i_delay[8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h20) video_mode <= data_i_delay[10:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h21) wpixel_y <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h22) wpixel_x[7:0] <= data_i_delay[15:8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h23) wpixel_x[8] <= data_i_delay[8];
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h24) begin
-                vmem_in <= data_i_delay;
+                vmem_in <= data_i_delay[15:8];
                 pixel_write <= 1'd1;   
                 wpixel_inc <= 1'd1;
         end
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h25) vpage = data_i_delay[0];
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h26) pal_color = data_i_delay;
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h25) vpage = data_i_delay[8];
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h26) pal_color = data_i_delay[15:8];
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h27) begin
-                palmem_in <= {palmem_out[23:8], data_i_delay};
+                palmem_in <= {palmem_out[23:8], data_i_delay[15:8]};
                 pal_write <= 1'd1;
         end
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h28) begin
-                palmem_in <= {palmem_out[23:16], data_i_delay, palmem_out[7:0]};
+                palmem_in <= {palmem_out[23:16], data_i_delay[15:8], palmem_out[7:0]};
                 pal_write <= 1'd1;
         end
         else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h29) begin
-                palmem_in <= {data_i_delay, palmem_out[15:0]};
+                palmem_in <= {data_i_delay[15:8], palmem_out[15:0]};
                 pal_write <= 1'd1;
         end
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h30) active_buffer = data_i_delay[1:0]; 
-        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h31) visible_buffer = data_i_delay[1:0]; 
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h30) active_buffer = data_i_delay[9:8]; 
+        else if(!reg_addr_i[15] && reg_addr_i[7:0]==8'h31) visible_buffer = data_i_delay[9:8]; 
         else
         begin
             scroll_up <= 1'd0;
@@ -857,7 +860,7 @@ wire    [4:0]   scroll_y;
 wire    [4:0]   scroll_line;
 wire    [7:0]   char;
 
-wire    [7:0]   charbuf_data_o;
+wire    [15:0]  charbuf_data_o;
 wire    [13:0]  charbuf_addr;
 wire    [13:0]  charbuf_waddr;
 wire    [13:0]  charbuf_raddr;
@@ -892,25 +895,33 @@ assign charbuf_raddr = (tty_we || tty_busy) ? active_buffer_offset + tty_waddr :
 always @(posedge clk_vid_i)
     char_x_delay <= char_x;
 
-// Character buffer - PORT A connects to CPU, PORT B connector to character generator
-charbuf_dpram_large charbuf(
-        .douta(charbuf_data_o), //output [7:0] douta
-        .doutb(char), //output [7:0] doutb
-        .clka(clk_i), //input clka
-        .ocea(1'b1), //input ocea
-        .cea(1'b1), //input cea
-        .reseta(1'b0), //input reseta
-        .wrea(~R_W_n && video_cs && reg_addr_i[7] && !reg_addr_i[15]),// && (reg_addr_i[6:0] < 80)), //input wrea
-        .clkb(clk_vid_i), //input clkb
-        .oceb(1'b1), //input oceb
-        .ceb(1'b1), //input ceb
-        .resetb(1'b0), //input resetb
-        .wreb(tty_we), //input wreb
-        .ada(charbuf_waddr), //input [11:0] ada
-        .dina(data_i_delay), //input [7:0] dina
-        .adb(charbuf_raddr), //input [11:0] adb
-        .dinb(tty_wdata) //input [7:0] dinb
-    );
+wire [7:0] gmem_low_out, gmem_high_out;
+wire [15:0] gmem_low_dout, gmem_high_dout;
+vid_buffer vid_buf_low(
+    .clk(clk_i),
+    .dvi_we(tty_we),
+    .dvi_addr({0,charbuf_raddr}),
+    .dvi_din(tty_wdata),
+    .dvi_dout(gmem_low_out),
+    .cpu_we_even(~R_W_n && video_cs && reg_addr_i[15] && !reg_addr_i[14] && !uds_n),
+    .cpu_we_odd(~R_W_n && video_cs && reg_addr_i[15] && !reg_addr_i[14] && !lds_n),
+    .cpu_addr(reg_addr_i),
+    .cpu_din(data_i_delay),
+    .cpu_dout(gmem_low_dout)
+);
+
+vid_buffer vid_buf_high(
+    .clk(clk_i),
+    .dvi_we(tty_we),
+    .dvi_addr({0,charbuf_raddr}),
+    .dvi_din((inverse[active_buffer] == 1'b0) ? {ink[active_buffer], paper[active_buffer]} : {paper[active_buffer], ink[active_buffer]}),
+    .dvi_dout(gmem_high_out),
+    .cpu_we_even(~R_W_n && video_cs && reg_addr_i[15] && reg_addr_i[14] && !uds_n),
+    .cpu_we_odd(~R_W_n && video_cs && reg_addr_i[15] && reg_addr_i[14] && !lds_n),
+    .cpu_addr(reg_addr_i),
+    .cpu_din(data_i_delay),
+    .cpu_dout(gmem_high_dout)
+);
 
 // Font drawing
 wire    [2:0]   font_x;
@@ -919,14 +930,14 @@ wire    [3:0]   font_y;
 wire    [11:0]  font_addr;
 wire    [7:0]   font_data;
 wire            font_out;
-
+assign char = (video_mode[0] == 1'b0) ? gmem_low_out : 8'd0;
 assign font_x = H_cnt[2:0]-6;
 assign y_offset = V_cnt - 12'd35;
 assign font_y = y_offset[3:0]; 
-assign font_addr = (video_mode[2] == 1'b1) ? {char, font_y} : {1'b0, char[6:0], font_y};
+assign font_addr = {char, font_y};
 assign char_cur[6:0] = char[6:0];
 assign char_cur[7] = (cursor_active && (char_x_delay == cursor_x[visible_buffer]) && (char_y == cursor_y[visible_buffer])) ? ~char[7] : char[7];
-assign font_out = (char_cur[7] && !video_mode[2]) ? ~font_data[7'd7-font_x] : font_data[7'd7-font_x];
+assign font_out = font_data[7'd7-font_x];
 
 
 // Graphics mode stuff
@@ -952,7 +963,8 @@ wire [15:0] wpixel_addr;
 wire [15:0] page_offset;
 
 wire        vblank;
-
+assign pixel_data = (video_mode[0]) ? ((pixel_addr[15] == 1'b0) ? gmem_low_out : gmem_high_out) : gmem_high_out;
+assign vmem_out = {8'd0}; // Should perhaps be assigned?
 assign pixel_y_offset = V_cnt-12'd35;
 assign pixel_x_offset = H_cnt-12'd147;
 assign pixel_x = (video_mode[1] == 1'b1) ? pixel_x_offset[9:1] : pixel_x_offset[9:2];
@@ -970,28 +982,6 @@ assign wpixel_addr = (video_mode[1] == 1'b1) ? {wpixel_y, 8'd0} + {wpixel_y, 6'd
 // Vertical blanking signal for sync
 assign vblank = ((V_cnt < 12'd35) | (V_cnt > 12'd515)) ? 1'b1 : 1'b0;
 
-// Video memory for graphics mode,  320x200 bytes for double buffering of 160x120 (could be optimized)
-// Port A connects to CPU, Port B to video generator
-/*    vbuf_dpram video_mem(
-        .douta(vmem_out), //output [7:0] douta
-        .doutb(pixel_data), //output [7:0] doutb
-        .clka(clk_i), //input clka
-        .ocea(1'b1), //input ocea
-        .cea(1'b1), //input cea
-        .reseta(1'b0), //input reseta
-        .wrea(pixel_write), //input wrea
-        .clkb(clk_vid_i), //input clkb
-        .oceb(1'b1), //input oceb
-        .ceb(1'b1), //input ceb
-        .resetb(1'b0), //input resetb
-        .wreb((video_mode[2] == 1'b1) ? tty_we : 1'b0), //input wreb
-        .ada(wpixel_addr), //input [15:0] ada
-        .dina(vmem_in), //input [7:0] dina
-        .adb((video_mode[2] == 1'b1) ? charbuf_raddr : pixel_addr), //input [15:0] adb
-        .dinb((video_mode[2] == 1'b1) ? (inverse[active_buffer] == 1'b0) ? {ink[active_buffer], paper[active_buffer]} : {paper[active_buffer], ink[active_buffer]}
-                                      : 7'd0) //input [7:0] dinb
-    );
-*/
 wire [23:0] palmem_out;
 wire [23:0] color_out;
 reg [23:0]  palmem_in;
@@ -1008,7 +998,7 @@ reg [7:0]   background_g;
 reg [7:0]   background_b;
 
 // Palette memory
-/*    pal_dpram pal_mem(
+    pal_dpram pal_mem(
         .douta(palmem_out), //output [23:0] douta
         .doutb(color_out), //output [23:0] doutb
         .clka(clk_i), //input clka
@@ -1026,18 +1016,18 @@ reg [7:0]   background_b;
         .adb(pixel_data), //input [7:0] adb
         .dinb(24'd0) //input [23:0] dinb
     );
-*/
+
 // Text mode color selection - handle monochrome and color text
 wire cursor_now;
 assign cursor_now = (cursor_active && (char_x_delay == cursor_x[visible_buffer]) && (char_y == cursor_y[visible_buffer]));
 
-assign text_r = (video_mode[2] == 1'b0) ? fg_r : (!cursor_now) ? vt52_r[pixel_data[7:4]] : vt52_r[pixel_data[3:0]];
-assign text_g = (video_mode[2] == 1'b0) ? fg_g : (!cursor_now) ? vt52_g[pixel_data[7:4]] : vt52_g[pixel_data[3:0]];
-assign text_b = (video_mode[2] == 1'b0) ? fg_r : (!cursor_now) ? vt52_b[pixel_data[7:4]] : vt52_b[pixel_data[3:0]]; 
+assign text_r = (!cursor_now) ? vt52_r[pixel_data[7:4]] : vt52_r[pixel_data[3:0]];
+assign text_g = (!cursor_now) ? vt52_g[pixel_data[7:4]] : vt52_g[pixel_data[3:0]];
+assign text_b = (!cursor_now) ? vt52_b[pixel_data[7:4]] : vt52_b[pixel_data[3:0]]; 
 
-assign background_r = (video_mode[2] == 1'b0) ? bg_r : (!cursor_now) ? vt52_r[pixel_data[3:0]] : vt52_r[pixel_data[7:4]];
-assign background_g = (video_mode[2] == 1'b0) ? bg_g : (!cursor_now) ? vt52_g[pixel_data[3:0]] : vt52_g[pixel_data[7:4]];
-assign background_b = (video_mode[2] == 1'b0) ? bg_r : (!cursor_now) ? vt52_b[pixel_data[3:0]] : vt52_b[pixel_data[7:4]];
+assign background_r = (!cursor_now) ? vt52_r[pixel_data[3:0]] : vt52_r[pixel_data[7:4]];
+assign background_g = (!cursor_now) ? vt52_g[pixel_data[3:0]] : vt52_g[pixel_data[7:4]];
+assign background_b = (!cursor_now) ? vt52_b[pixel_data[3:0]] : vt52_b[pixel_data[7:4]];
 
 assign video_out_r = (video_mode[0] == 1'b0) ? (font_out ? text_r : background_r) : ((video_mode[1] == 1'b1 && (pixel_y < 20 || pixel_y >220)) ? 8'd0 : color_out[7:0]);
 assign video_out_g = (video_mode[0] == 1'b0) ? (font_out ? text_g : background_g) : ((video_mode[1] == 1'b1 && (pixel_y < 20 || pixel_y >220)) ? 8'd0 : color_out[15:8]);

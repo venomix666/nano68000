@@ -5,15 +5,15 @@
 -part_number GW2AR-LV18QN88C8/I7
 
 
--mod_name charbuf_dpram_large
--file_name charbuf_dpram_large
--path /home/venomix/gowinide/Projects/nano-z80/src/charbuf_dpram/
+-mod_name gfx_dpram
+-file_name gfx_dpram
+-path /home/venomix/gowinide/Projects/nano68000/src/gfx_dpram/
 -type RAM_DP
 -file_type vlg
 -bram_b true
 -dev_type GW2AR-18C
--depth_0 9600
--depth_1 9600
+-depth_0 16384
+-depth_1 16384
 -width_0 8
 -width_1 8
 -read_mode_0 bypass
