@@ -7,6 +7,7 @@ EMUBIOS	  ?= tools/emubios.srec
 
 RAMDISK   ?= disks/cpm68k13.ramdisk.bin
 BIOS_SRC  ?= bios/bios.s
+ANSI_SRC  ?= bios/ansi.s
 
 BUILD     := build
 BUILD_DISK := $(BUILD)/ramdisk.bin
@@ -14,6 +15,7 @@ COMMANDS  := $(BUILD)/build.cmd
 
 
 BIOS_NAME := BIOS.S
+ANSI_NAME := ANSI.S
 SYSTEM_REL := CPM.REL
 SYSTEM_SYS := CPMBUILD.SYS
 SREC_OUTPUT ?= $(BUILD)/CPM.S68
@@ -50,12 +52,16 @@ prepare: check
 	cp $(EMUBIOS) $(BUILD)/emubios.srec
 	$(CPMTOOLS) -f $(DISK_FORMAT) \
 	    $(BUILD_DISK) $(BIOS_SRC) 0:$(BIOS_NAME)
+	$(CPMTOOLS) -f $(DISK_FORMAT) \
+	    $(BUILD_DISK) $(ANSI_SRC) 0:$(ANSI_NAME)
+
 
 $(COMMANDS): prepare
 	@printf '%s\n' \
 	    'AS68.REL -I AS68INIT' \
 	    'AS68.REL $(BIOS_NAME)' \
-	    'LO68.REL -R -UCPM -O $(SYSTEM_REL) CPMLIB BIOS.O' \
+		'AS68.REL $(ANSI_NAME)' \
+	    'LO68.REL -R -UCPM -O $(SYSTEM_REL) CPMLIB BIOS.O ANSI.O' \
 	    'SIZE68.REL $(SYSTEM_REL)' \
 	    'RELOC.REL -B$(SYSTEM_BASE) $(SYSTEM_REL) $(SYSTEM_SYS)' \
 	    'SENDC68.REL $(SYSTEM_SYS) >CPM.S68' \

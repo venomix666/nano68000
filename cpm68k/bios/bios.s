@@ -8,6 +8,7 @@
 
         .globl  _init           * BIOS initialization entry point
         .globl  _ccp            * CCP entry point
+        .globl  ansi_putc
 
 _init:  move.b  #0,$800010      * Disable ROM overlay
         move.l  #traphndl,$8c   * Set up trap #3 handler
@@ -90,16 +91,14 @@ conin:  bsr     constat         * See if key pressed
 
 
 
-conout: 
+conout:
+* Output to UART 
         move.b  $800002,d0
         tst.b   d0
         beq.s   conout
         move.b  d1,$800000
-.vidwait
-        move.b  $90000e,d0
-        tst.b   d0
-        bne.s   .vidwait
-        move.b  d1,$90000c 
+* Output to display
+        jsr     ansi_putc
         rts
 
 lstout: rts
