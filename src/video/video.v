@@ -899,8 +899,8 @@ wire [7:0] gmem_low_out, gmem_high_out;
 wire [15:0] gmem_low_dout, gmem_high_dout;
 vid_buffer vid_buf_low(
     .clk(clk_i),
-    .dvi_we(tty_we),
-    .dvi_addr({0,charbuf_raddr}),
+    .dvi_we((video_mode[0]==0) ? tty_we : 1'b0),
+    .dvi_addr((video_mode[0]==0) ? {0,charbuf_raddr} : pixel_addr[14:0]),
     .dvi_din(tty_wdata),
     .dvi_dout(gmem_low_out),
     .cpu_we_even(~R_W_n && video_cs && reg_addr_i[15] && !reg_addr_i[14] && !uds_n),
@@ -912,8 +912,8 @@ vid_buffer vid_buf_low(
 
 vid_buffer vid_buf_high(
     .clk(clk_i),
-    .dvi_we(tty_we),
-    .dvi_addr({0,charbuf_raddr}),
+    .dvi_we((video_mode[0]==0) ? tty_we : 1'b0),
+    .dvi_addr((video_mode[0]==0) ? {0,charbuf_raddr} : pixel_addr[14:0]),
     .dvi_din((inverse[active_buffer] == 1'b0) ? {ink[active_buffer], paper[active_buffer]} : {paper[active_buffer], ink[active_buffer]}),
     .dvi_dout(gmem_high_out),
     .cpu_we_even(~R_W_n && video_cs && reg_addr_i[15] && reg_addr_i[14] && !uds_n),
