@@ -9,7 +9,7 @@
         .globl  _init           * BIOS initialization entry point
         .globl  _ccp            * CCP entry point
         .globl  ansi_putc
-
+        .globl  ansi_init
 _init:  move.b  #0,$800010      * Disable ROM overlay
         move.l  #traphndl,$8c   * Set up trap #3 handler
         move.l  #welcome,a0     * Display welcome message
@@ -18,6 +18,7 @@ weloop: move.b  (a0)+,d1
         beq     wedone
         jsr     conout
         bra     weloop
+        jsr     ansi_init
 wedone: clr.l   d0              * Log on disk A:, user 0
         rts
 
