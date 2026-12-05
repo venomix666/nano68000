@@ -19,6 +19,11 @@ TTY_IL          EQU     $900018
 TTY_EN          EQU     $90001a
 TTY_SEN         EQU     $90001c
 
+UB_TX           EQU     $800008
+UB_TX_R         EQU     $80000a
+UB_RX           EQU     $80000c
+UB_RX_A         EQU     $80000e
+
 ansi_init:
         clr.b   ansi_state
         clr.b   ansi_index
@@ -49,7 +54,7 @@ a_s_escape:
         move.b  #ANSI_ESC,ansi_state
         bra     ansi_done
 ansi_escape:
-        cmpi.b  #'[',d4
+        cmpi.b  #$5b,d4
         beq     a_s_csi
 * Ignore unsupported stuff
         move.b  #ANSI_NORMAL,ansi_state
@@ -65,15 +70,15 @@ a_s_csi:
         bra     ansi_done
 
 ansi_csi:
-        cmpi.b  #'0',d4
+        cmpi.b  #$30,d4
         blo     a_c_ndigit
-        cmpi.b  #'9',d4
+        cmpi.b  #$39,d4
         bhi     a_c_ndigit
 
 * Value = value*10 + digit
         moveq   #0,d2
         move.b  d4,d2
-        subi.w  #'0',d2
+        subi.w  #$30,d2
 
         move.w  ansi_value,d1
         mulu.w  #10,d1
@@ -84,11 +89,12 @@ ansi_csi:
         move.w  #999,d1
 ansi_digit_ok:
         move.w  d1,ansi_value
+        move.w  d1,dbg_val
         move.b  #1,ansi_have_digit
         bra     ansi_done
 a_c_ndigit:
 * Separator?
-        cmpi.b  #';',d4
+        cmpi.b  #$3b,d4
         beq     ansi_separator
         
 * Final command byte?
@@ -125,10 +131,14 @@ a_s_par:
         bne     a_s_p2
         
         move.w  ansi_value,ansi_p1
+        move.w  ansi_value,dbg_p1
+        move.b  ansi_index,dbg_index
         bset    #0,ansi_flags
         bra     a_s_done
 a_s_p2:
         move.w  ansi_value,ansi_p2
+        move.w  ansi_value,dbg_p2
+        move.b  ansi_index,dbg_index
         bset    #1,ansi_flags
 
 a_s_done:
@@ -158,6 +168,9 @@ ansi_dispatch:
         cmpi.b  #'J',d3
         beq     ae_disp
 
+        cmpi.b  #'K',d3
+        beq     ae_line
+
         rts    
 
 ansi_cursor_position:
@@ -178,6 +191,7 @@ ap_row_r:
 
 ap_col_r:
         jsr     term_goto
+        jsr     dbg_print
         rts
 
 ac_up:
@@ -227,6 +241,18 @@ ae_done:
         rts
 
 
+ae_line:
+        moveq   #0,d0
+        btst    #0,ansi_flags
+        beq     ae_eol
+        move.w  ansi_p1,d0
+ae_eol:
+        cmpi.w  #2,d0
+        bhi     ael_done
+        jsr     term_ceol
+ael_done:
+        rts 
+
 ansi_done:
         movem.l (sp)+,d1-d4/a0
         rts
@@ -239,6 +265,8 @@ term_putchar:
         rts
 
 term_goto:
+        move.w  d0,debug_row
+        move.w  d1,debug_col
         move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   term_goto
@@ -313,14 +341,55 @@ term_clear:
         move.b  #1,TTY_CLS 
         rts 
 
+term_ceol:
+        move.b  TTY_BUSY,d3
+        tst.b   d3
+        bne.s   term_clear
+        move.b  #1,TTY_CEOL
+        rts
+
+dbg_print:
+        movem.l  d0-d1,-(SP)
+        
+        move.b  dbg_p1+1,d1
+        jsr ub_out
+        
+        move.b  dbg_p2+1,d1
+        jsr ub_out
+       
+        move.b  dbg_index,d1
+        jsr ub_out
+        
+        move.b  dbg_val+1,d1
+        jsr ub_out
+ 
+        move.b  #$ff,d1
+        jsr ub_out
+
+        movem.l (SP)+,d0-d1
+        rts
+
+ub_out:
+        move.b  UB_TX_R,d0
+        tst.b   d0
+        beq.s   ub_out
+        move.b  d1,UB_TX
+        rts
+
         .bss
 ansi_state: ds.b    1
 ansi_index: ds.b    1
 ansi_flags: ds.b    1
 ansi_have_digit:
             ds.b    1
+dbg_index:  ds.b    1
 .even
 ansi_value: ds.w    1
 ansi_p1:    ds.w    1
 ansi_p2:    ds.w    1
+debug_row:  ds.w    1
+debug_col:  ds.w    1
+dbg_p1:     ds.w    1
+dbg_p2:     ds.w    1
+dbg_val:    ds.w    1
 .even 
