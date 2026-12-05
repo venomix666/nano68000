@@ -16,16 +16,19 @@ UA_TX_R     EQU     $800002
 UA_RX       EQU     $800004
 UA_RX_A     EQU     $800006
 
+ROM_OVL     EQU     $800010
+
 KB_A        EQU     $800020
 KB_D        EQU     $800022
-
+KB_ARW      EQU     $800036
 SD_A        EQU     $810000
 SD_BUSY     EQU     $810004
 SD_R        EQU     $810005
 SD_W        EQU     $810006
 SD_DATA     EQU     $810200
 
-_init:  move.b  #0,$800010      * Disable ROM overlay
+_init:  move.b  #0,ROM_OVL      * Disable ROM overlay
+        move.b  #2,KB_ARW       * Configure arrow keys
         move.l  #traphndl,$8c   * Set up trap #3 handler
         move.l  #welcome,a0     * Display welcome message
 weloop: move.b  (a0)+,d1
