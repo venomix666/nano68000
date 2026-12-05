@@ -4,6 +4,21 @@ ANSI_NORMAL     EQU     0
 ANSI_ESC        EQU     1
 ANSI_CSI        EQU     2
 
+TTY_OUT         EQU     $90000c
+TTY_BUSY        EQU     $90000e    
+TTY_CURX        EQU     $900002
+TTY_CURY        EQU     $900004
+TTY_CURVIS      EQU     $900006
+TTY_SCUP        EQU     $900008
+TTY_SCDN        EQU     $90000a
+TTY_CEOL        EQU     $900010
+TTY_CLS         EQU     $900012
+TTY_CEOS        EQU     $900014
+TTY_DL          EQU     $900016
+TTY_IL          EQU     $900018
+TTY_EN          EQU     $90001a
+TTY_SEN         EQU     $90001c
+
 ansi_init:
         clr.b   ansi_state
         clr.b   ansi_index
@@ -217,77 +232,85 @@ ansi_done:
         rts
 
 term_putchar:
-        move.b  $90000e,d0
+        move.b  TTY_BUSY,d0
         tst.b   d0
         bne.s   term_putchar
-        move.b  d1,$90000c
+        move.b  d1,TTY_OUT
         rts
 
 term_goto:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   term_goto
         subi.b  #1,d0
         subi.b  #1,d1
-        move.b  #0,$90001c
-        move.b  d0,$900004
-        move.b  d1,$900002
-        move.b  #1,$90001c
+        move.b  #0,TTY_SEN
+        jsr     twait
+        move.b  d0,TTY_CURY
+        jsr     twait
+        move.b  d1,TTY_CURX
+        jsr     twait
+        move.b  #1,TTY_SEN
         rts
 
+twait:
+        move.b  TTY_BUSY,d3
+        tst.b   d3
+        bne.s   twait
+        rts
 tc_up:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   tc_up
-        move.b  $900004,d0
+        move.b  TTY_CURY,d0
         tst.b   d0
         beq     .curup_done
         subi.b  #1,d0
-        move.b  d0,$900004
+        move.b  d0,TTY_CURY
 .curup_done:
         rts
  
 tc_down:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   tc_down
-        move.b  $900004,d0
+        move.b  TTY_CURY,d0
         cmpi.b  #29,d0
         beq     .curdown_done
         addi.b  #1,d0
-        move.b  d0,$900004
+        move.b  d0,TTY_CURY
 .curdown_done:
         rts
 
 tc_left:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   tc_left
-        move.b  $900002,d0
+        move.b  TTY_CURX,d0
         tst.b   d0
         beq     .curleft_done
         subi.b  #1,d0
-        move.b  d0,$900002
+        move.b  d0,TTY_CURX
 .curleft_done:
         rts
  
 tc_right:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   tc_right
-        move.b  $900002,d0
+        move.b  TTY_CURX,d0
         cmpi.b  #79,d0
         beq     .curright_done
         addi.b  #1,d0
-        move.b  d0,$900002
+        move.b  d0,TTY_CURX
 .curright_done:
         rts
 
 term_clear:
-        move.b  $90000e,d3
+        move.b  TTY_BUSY,d3
         tst.b   d3
         bne.s   term_clear
-        move.b  #1,$900012 
+        move.b  #1,TTY_CLS 
         rts 
 
         .bss
