@@ -10,6 +10,21 @@
         .globl  _ccp            * CCP entry point
         .globl  ansi_putc
         .globl  ansi_init
+
+UA_TX       EQU     $800000   
+UA_TX_R     EQU     $800002
+UA_RX       EQU     $800004
+UA_RX_A     EQU     $800006
+
+KB_A        EQU     $800020
+KB_D        EQU     $800022
+
+SD_A        EQU     $810000
+SD_BUSY     EQU     $810004
+SD_R        EQU     $810005
+SD_W        EQU     $810006
+SD_DATA     EQU     $810200
+
 _init:  move.b  #0,$800010      * Disable ROM overlay
         move.l  #traphndl,$8c   * Set up trap #3 handler
         move.l  #welcome,a0     * Display welcome message
@@ -61,14 +76,14 @@ biosbase:
 wboot:  jmp     _ccp
 
 constat: 
-        move.b  $800006,d0      * Check UART
+        move.b  UA_RX_A,d0      * Check UART
         tst.b   d0
         beq.s   .check_kb
 .k_avail:
         move.b #$ff,d0
         rts
 .check_kb:
-        move.b  $800020,d0      * Check keyboard       
+        move.b  KB_A,d0      * Check keyboard       
         tst.b   d0
         bne.s   .k_avail
         rts
@@ -76,13 +91,13 @@ constat:
 conin:  bsr     constat         * See if key pressed
         tst     d0
         beq.s   conin           * Wait until key pressed
-        move.b  $800006,d0      * Check UART
+        move.b  UA_RX_A,d0      * Check UART
         tst.b   d0
         beq.s   .read_kb
-        move.b  $800004,d0      * Read UART
+        move.b  UA_RX,d0        * Read UART
         bra.s   .check_bs
 .read_kb:
-        move.b  $800022,d0      * Read keyboard
+        move.b  KB_D,d0         * Read keyboard
 .check_bs 
         cmpi.b  #$7f,d0         * Change del to bs if needed
         bne.s   .done
@@ -94,10 +109,10 @@ conin:  bsr     constat         * See if key pressed
 
 conout:
 * Output to UART 
-        move.b  $800002,d0
+        move.b  UA_TX_R,d0
         tst.b   d0
         beq.s   conout
-        move.b  d1,$800000
+        move.b  d1,UA_TX
 * Output to display
         jsr     ansi_putc
         rts
@@ -159,13 +174,13 @@ sdaddr:
         lsr.l   #2, d0          * div by 4 to get SD-card 512 byte sector
         add.l   d2, d0          * Add disk base address
         jsr     sdwait 
-        move.l  d0, $810000     * Set SD-card address    
+        move.l  d0, SD_A        * Set SD-card address    
     
         rts 
     
 * Wait until SD-card is not busy    
 sdwait:
-        move.b $810004, d1
+        move.b SD_BUSY, d1
         tst.b d1
         bne sdwait
         rts
@@ -176,10 +191,10 @@ read:
         movem.l d1-d2/a0-a1, -(sp) * Save registers
         jsr     sdaddr          * Set LBA
         jsr     sdwait          * Wait until SD-card is not busy
-        move.b  #1,$810005      * Initiate read
+        move.b  #1,SD_R         * Initiate read
         jsr     sdwait          * Wait until the read is finished
         move.l  bdma, a0        * dma in a0
-        move.l  #$810200, a1    * SD card buffer base address
+        move.l  #SD_DATA, a1    * SD card buffer base address
         moveq   #0, d0
         move.w  bsector, d0 
         and.w   #$03, d0        * Get lowest two bits of sector
@@ -199,10 +214,10 @@ write:
         movem.l d1-d2/a0-a1, -(sp) * Save registers
         jsr     sdaddr
         jsr     sdwait
-        move.b  #1,$810005
+        move.b  #1,SD_R
         jsr sdwait
         move.l  bdma, a0
-        move.l  #$810200, a1
+        move.l  #SD_DATA, a1
         moveq   #0, d0
         move.w  bsector, d0
         and.w   #$03, d0
@@ -214,7 +229,7 @@ write:
         dbf     d0, .loopw
 
         jsr sdwait
-        move.b  #1, $810006
+        move.b  #1, SD_W
         jsr sdwait
         
         moveq   #0, d0
