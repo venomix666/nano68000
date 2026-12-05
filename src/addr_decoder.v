@@ -33,7 +33,7 @@ module addr_decoder (
     assign sdram_cs_o = bus_active & (addr_i[23] == 1'b0) & !(rom_overlay & (addr_i[23:12] == 12'h000));
 
     // UART: $800000 - $80000F
-    assign uart_cs_o = bus_active & (addr_i[23:3] == 21'h100000);
+    assign uart_cs_o = bus_active & (addr_i[23:4] == 20'h80000);
 
     // Addr decoder $800010 - $80001F
     assign addr_decoder_cs = bus_active & (addr_i[23:3] == 21'h100002);
